@@ -3,65 +3,78 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ThinkFirst</title>
-    <link rel="stylesheet" href="style.css">
+    <title>ThinkFirst Admin</title>
+    <link rel="stylesheet" href="admin.css">
 </head>
 <body>
 
-<div class="app">
+<div class="admin-app">
 
-    <aside class="sidebar">
+    <aside class="admin-sidebar">
         <h2>ThinkFirst</h2>
+        <p class="admin-label">ADMIN DASHBOARD</p>
 
-        <button class="new-chat" id="newChat">+ New Chat</button>
+        <div class="inbox-heading">INBOX</div>
 
-        <div class="history-section">
-            <p class="history-title">CHAT HISTORY</p>
-            <div id="chatHistory">
-                <p class="history-loading">Loading conversations...</p>
-            </div>
+        <div id="conversationList">
+            <p class="loading">Loading conversations...</p>
         </div>
 
-        <div class="sidebar-bottom">
-            <p>ThinkFirst Support</p>
-            <small>Your thoughts matter.</small>
-        </div>
+        <button id="logoutButton" class="logout-button">
+            Logout
+        </button>
     </aside>
 
-    <main class="main">
+    <main class="admin-main">
 
-        <header class="header">
+        <header class="admin-header">
             <div>
-                <h3>ThinkFirst Support</h3>
-                <span class="online">● Support Available</span>
+                <h2>Support Inbox</h2>
+                <p>Manage user conversations</p>
             </div>
+
+            <span class="admin-online">● Admin Online</span>
         </header>
 
-        <section class="chat-area" id="chatArea">
-            <div class="welcome">
-                <h2>Welcome to ThinkFirst!</h2>
-                <p>How can we help you today?</p>
+        <section class="admin-chat" id="adminChat">
+
+            <div class="admin-welcome">
+                <h2>Welcome to ThinkFirst Support</h2>
+                <p>Select a conversation to start responding.</p>
             </div>
+
         </section>
 
-        <div class="input-area">
-            <form id="chatForm">
+        <div class="admin-input-area">
+
+            <div id="adminChatStatus"></div>
+
+            <form id="adminChatForm">
                 <input
                     type="text"
-                    id="messageInput"
-                    placeholder="Type your message..."
+                    id="adminMessageInput"
+                    placeholder="Write your reply..."
                     autocomplete="off"
                     required
                 >
-                <button type="submit" id="sendButton">↑</button>
+
+                <button type="submit" id="adminSendButton">
+                    Send
+                </button>
+
+                <button type="button" id="closeChatButton">
+                    Close Chat
+                </button>
             </form>
+
         </div>
 
     </main>
+
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js"></script>
+<script src="admin.js"></script>
 
 </body>
 </html>
