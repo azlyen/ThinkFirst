@@ -6,7 +6,7 @@
 const SUPABASE_URL = "https://naevtjcrlegegjsensgt.supabase.co";
 
 // Gunakan Publishable Key projek Supabase awak.
-const SUPABASE_KEY = "MASUKKAN_PUBLISHABLE_KEY_AWAK";
+const SUPABASE_KEY = "sb_publishable_PiPeePJpnwnZz3e_zxYbww_UrLHAx9U";
 
 const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
