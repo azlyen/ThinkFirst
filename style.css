@@ -1,6 +1,85 @@
 
+
 /* ======================================
-   THINKFIRST - CLOSED CONVERSATION
+   CHAT HISTORY
+====================================== */
+
+.history-section {
+    margin-top: 28px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.history-title {
+    color: #999;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    padding-left: 5px;
+}
+
+#chatHistory {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.history-item {
+    width: 100%;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 10px;
+    background: transparent;
+    color: white;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: 0.2s;
+}
+
+.history-item:hover {
+    background: #343541;
+}
+
+.history-item.active {
+    background: #343541;
+    border-left: 3px solid #8b9cf6;
+}
+
+.history-name {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.history-status {
+    font-size: 10px;
+    width: fit-content;
+    padding: 3px 8px;
+    border-radius: 20px;
+}
+
+.history-status.open {
+    background: #164b37;
+    color: #8be0b5;
+}
+
+.history-status.closed {
+    background: #572d32;
+    color: #ffaaaa;
+}
+
+.history-loading {
+    color: #888;
+    font-size: 11px;
+    padding: 8px;
+}
+
+/* ======================================
+   CLOSED CONVERSATION
 ====================================== */
 
 #closedNotice {
@@ -12,23 +91,17 @@
     border-radius: 14px;
     text-align: center;
     color: #8f3030;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
 }
 
-#closedNotice::before {
-    content: "🔒";
+#closedNotice strong {
     display: block;
-    font-size: 28px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
+    font-size: 15px;
 }
 
-#closedNotice::after {
-    content: "Start a new chat if you need further assistance.";
-    display: block;
-    margin-top: 9px;
+#closedNotice p {
     font-size: 12px;
-    line-height: 1.6;
-    color: #956565;
+    line-height: 1.7;
 }
 
 #messageInput:disabled {
@@ -39,7 +112,6 @@
 
 #chatForm button:disabled {
     background: #b8b8b8;
-    color: white;
     cursor: not-allowed;
     opacity: 0.7;
 }
@@ -48,3 +120,39 @@
     background: #f1f1f1;
     border-color: #e0caca;
 }
+
+/* MOBILE CHAT HISTORY */
+
+@media (max-width: 650px) {
+
+    .history-section {
+        margin-top: 20px;
+    }
+
+    .history-title {
+        font-size: 9px;
+        text-align: center;
+        padding: 0;
+    }
+
+    .history-item {
+        padding: 8px 3px;
+        text-align: center;
+        align-items: center;
+    }
+
+    .history-name {
+        font-size: 9px;
+    }
+
+    .history-status {
+        font-size: 8px;
+        padding: 3px 5px;
+    }
+
+    .history-loading {
+        font-size: 9px;
+        text-align: center;
+    }
+}
+
