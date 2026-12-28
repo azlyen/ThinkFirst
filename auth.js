@@ -1,5 +1,3 @@
-
-// SUPABASE CONNECTION
 const SUPABASE_URL = "https://naevtjcrlegegjsensgt.supabase.co";
 const SUPABASE_KEY = "sb_publishable_PiPeePJpnwnZz3e_zxYbww_UrLHAx9U";
 
@@ -8,92 +6,126 @@ const supabaseClient = window.supabase.createClient(
     SUPABASE_KEY
 );
 
-// PAPAR MESEJ
-function showMessage(message) {
-    document.getElementById("loginMessage").textContent = message;
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
+const guestButton = document.getElementById("guestButton");
+const authMessage = document.getElementById("authMessage");
+
+const showLogin = document.getElementById("showLogin");
+const showRegister = document.getElementById("showRegister");
+
+// SWITCH LOGIN AND REGISTER
+
+showLogin.addEventListener("click", () => {
+    loginForm.classList.remove("hidden");
+    registerForm.classList.add("hidden");
+
+    showLogin.classList.add("active");
+    showRegister.classList.remove("active");
+
+    authMessage.textContent = "";
+});
+
+showRegister.addEventListener("click", () => {
+    registerForm.classList.remove("hidden");
+    loginForm.classList.add("hidden");
+
+    showRegister.classList.add("active");
+    showLogin.classList.remove("active");
+
+    authMessage.textContent = "";
+});
+
+// CHECK EXISTING SESSION
+
+async function checkSession() {
+    const { data } = await supabaseClient.auth.getSession();
+
+    if (data.session) {
+        const user = data.session.user;
+
+        if (user.app_metadata?.role === "admin") {
+            window.location.href = "admin.html";
+        } else {
+            window.location.href = "index.html";
+        }
+    }
 }
 
-// CONTINUE AS GUEST
-async function continueAsGuest() {
-    showMessage("Connecting as Guest...");
+checkSession();
 
-    const { data, error } =
-        await supabaseClient.auth.signInAnonymously();
+// LOGIN
 
-    if (error) {
-        showMessage(error.message);
-        return;
-    }
+loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
 
-    sessionStorage.setItem("thinkfirst_guest", "true");
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
 
-    window.location.href =
-    data.user.app_metadata?.role === "admin"
-        ? "admin.html"
-        : "index.html";
-}
+    authMessage.textContent = "Logging in...";
 
-// REGISTER USER
-async function registerUser() {
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("password").value;
-
-    if (!email || !password) {
-        showMessage("Please enter your email and password.");
-        return;
-    }
-
-    if (password.length < 6) {
-        showMessage("Password must contain at least 6 characters.");
-        return;
-    }
-
-    showMessage("Creating your account...");
-
-    const { data, error } = await supabaseClient.auth.signUp({
-        email: email,
-        password: password
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password
     });
 
     if (error) {
-        showMessage(error.message);
+        authMessage.textContent = error.message;
+        return;
+    }
+
+    if (data.user.app_metadata?.role === "admin") {
+        window.location.href = "admin.html";
+    } else {
+        window.location.href = "index.html";
+    }
+});
+
+// REGISTER
+
+registerForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const name = document.getElementById("registerName").value.trim();
+    const email = document.getElementById("registerEmail").value.trim();
+    const password = document.getElementById("registerPassword").value;
+
+    authMessage.textContent = "Creating account...";
+
+    const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: {
+            data: {
+                full_name: name
+            }
+        }
+    });
+
+    if (error) {
+        authMessage.textContent = error.message;
         return;
     }
 
     if (data.session) {
         window.location.href = "index.html";
     } else {
-        showMessage("Registration successful! Please check your email to verify your account.");
+        authMessage.textContent =
+            "Registration successful. Please check your email to confirm your account.";
     }
-}
+});
 
-// LOGIN USER
-async function loginUser() {
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("password").value;
+// GUEST LOGIN
 
-    if (!email || !password) {
-        showMessage("Please enter your email and password.");
-        return;
-    }
+guestButton.addEventListener("click", async () => {
+    authMessage.textContent = "Starting guest session...";
 
-    showMessage("Logging in...");
-
-    const { data, error } =
-        await supabaseClient.auth.signInWithPassword({
-            email: email,
-            password: password
-        });
+    const { data, error } = await supabaseClient.auth.signInAnonymously();
 
     if (error) {
-        showMessage(error.message);
+        authMessage.textContent = error.message;
         return;
     }
 
-    sessionStorage.removeItem("thinkfirst_guest");
-
-    window.location.href =
-    data.user.app_metadata?.role === "admin"
-        ? "admin.html"
-        : "index.html";
-}
+    window.location.href = "index.html";
+});
