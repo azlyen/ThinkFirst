@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,14 +12,17 @@
 
     <aside class="admin-sidebar">
         <h2>ThinkFirst</h2>
-        <p>ADMIN DASHBOARD</p>
+        <p class="admin-label">ADMIN DASHBOARD</p>
 
-        <div class="admin-profile">
-            <span>●</span> Human Support Admin
+        <div class="inbox-heading">INBOX</div>
+
+        <div id="conversationList">
+            <p class="loading">Loading conversations...</p>
         </div>
 
-        <button id="refreshBtn">↻ Refresh Conversations</button>
-        <button id="logoutBtn">Log Out</button>
+        <button id="logoutButton" class="logout-button">
+            Logout
+        </button>
     </aside>
 
     <main class="admin-main">
@@ -30,48 +32,45 @@
                 <h2>Support Inbox</h2>
                 <p>Manage user conversations</p>
             </div>
-            <span class="online">● Support Online</span>
+
+            <span class="admin-online">● Admin Online</span>
         </header>
 
-        <div class="admin-content">
+        <section class="admin-chat" id="adminChat">
 
-            <section class="conversation-list">
-                <h3>Conversations</h3>
-                <div id="conversationList">
-                    Loading conversations...
-                </div>
-            </section>
+            <div class="admin-welcome">
+                <h2>Welcome to ThinkFirst Support</h2>
+                <p>Select a conversation to start responding.</p>
+            </div>
 
-            <section class="admin-chat">
-               <div class="chat-heading">
-    <span id="chatHeading">Select a conversation</span>
-    <button id="closeChatBtn" disabled>
-        Close Chat
-    </button>
-</div>
+        </section>
 
-                <div class="admin-chat-area" id="adminChatArea">
-                    <p class="empty-message">
-                        Choose a conversation to view messages.
-                    </p>
-                </div>
+        <div class="admin-input-area">
 
-                <form id="adminChatForm">
-                    <input
-                        type="text"
-                        id="adminMessageInput"
-                        placeholder="Reply to user..."
-                        autocomplete="off"
-                        disabled
-                    >
-                    <button type="submit" id="sendAdminBtn" disabled>
-                        Send
-                    </button>
-                </form>
-            </section>
+            <div id="adminChatStatus"></div>
+
+            <form id="adminChatForm">
+                <input
+                    type="text"
+                    id="adminMessageInput"
+                    placeholder="Write your reply..."
+                    autocomplete="off"
+                    required
+                >
+
+                <button type="submit" id="adminSendButton">
+                    Send
+                </button>
+
+                <button type="button" id="closeChatButton">
+                    Close Chat
+                </button>
+            </form>
 
         </div>
+
     </main>
+
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
