@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,70 +10,54 @@
 
 <div class="app">
 
-    <!-- SIDEBAR -->
     <aside class="sidebar">
-
         <h2>ThinkFirst</h2>
 
-        <button class="new-chat" id="newChat">
-            + New Chat
-        </button>
+        <button class="new-chat" id="newChat">+ New Chat</button>
 
-        <!-- CHAT HISTORY -->
         <div class="history-section">
-
             <p class="history-title">CHAT HISTORY</p>
-
             <div id="chatHistory">
                 <p class="history-loading">Loading conversations...</p>
             </div>
-
-        </div>
-
-        <div class="sidebar-info">
-            <p>SUPPORT</p>
-            <p>Human Support</p>
-            <p>Learning Assistance</p>
         </div>
 
         <div class="sidebar-bottom">
-            <p>ThinkFirst Support System</p>
+            <p>ThinkFirst Support</p>
+            <small>Your thoughts matter.</small>
         </div>
-
     </aside>
 
-    <!-- MAIN CONTENT -->
     <main class="main">
 
         <header class="header">
-            <h3>ThinkFirst Support</h3>
-            <span class="online">● Support Available</span>
+            <div>
+                <h3>ThinkFirst Support</h3>
+                <span class="online">● Support Available</span>
+            </div>
         </header>
 
         <section class="chat-area" id="chatArea">
+            <div class="welcome">
+                <h2>Welcome to ThinkFirst!</h2>
+                <p>How can we help you today?</p>
+            </div>
         </section>
 
-        <footer class="input-area">
-
+        <div class="input-area">
             <form id="chatForm">
-
                 <input
                     type="text"
                     id="messageInput"
-                    placeholder="Message ThinkFirst Support..."
+                    placeholder="Type your message..."
                     autocomplete="off"
+                    required
                 >
-
-                <button type="submit">↑</button>
-
+                <button type="submit" id="sendButton">↑</button>
             </form>
-
-            <p>ThinkFirst connects you with real human support.</p>
-
-        </footer>
+        </div>
 
     </main>
-
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
