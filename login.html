@@ -1,0 +1,54 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ThinkFirst - Welcome</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="login-page">
+
+    <div class="login-container">
+
+        <h1>ThinkFirst</h1>
+
+        <p class="login-subtitle">
+            Your learning support starts here.
+        </p>
+
+        <button onclick="continueAsGuest()">
+            Continue as Guest
+        </button>
+
+        <div class="login-divider">
+            OR
+        </div>
+
+        <h3>Welcome Back!</h3>
+
+        <input type="email"
+               id="email"
+               placeholder="Email address">
+
+        <input type="password"
+               id="password"
+               placeholder="Password">
+
+        <button onclick="loginUser()">
+            Login
+        </button>
+
+        <button onclick="registerUser()">
+            Create Account
+        </button>
+
+        <p id="loginMessage"></p>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,78 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ThinkFirst Admin</title>
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<div class="admin-app">
+
+    <aside class="admin-sidebar">
+        <h2>ThinkFirst</h2>
+        <p>ADMIN DASHBOARD</p>
+
+        <div class="admin-profile">
+            <span>●</span> Human Support Admin
+        </div>
+
+        <button id="refreshBtn">↻ Refresh Conversations</button>
+        <button id="logoutBtn">Log Out</button>
+    </aside>
+
+    <main class="admin-main">
+
+        <header class="admin-header">
+            <div>
+                <h2>Support Inbox</h2>
+                <p>Manage user conversations</p>
+            </div>
+            <span class="online">● Support Online</span>
+        </header>
+
+        <div class="admin-content">
+
+            <section class="conversation-list">
+                <h3>Conversations</h3>
+                <div id="conversationList">
+                    Loading conversations...
+                </div>
+            </section>
+
+            <section class="admin-chat">
+                <div class="chat-heading" id="chatHeading">
+                    Select a conversation
+                </div>
+
+                <div class="admin-chat-area" id="adminChatArea">
+                    <p class="empty-message">
+                        Choose a conversation to view messages.
+                    </p>
+                </div>
+
+                <form id="adminChatForm">
+                    <input
+                        type="text"
+                        id="adminMessageInput"
+                        placeholder="Reply to user..."
+                        autocomplete="off"
+                        disabled
+                    >
+                    <button type="submit" id="sendAdminBtn" disabled>
+                        Send
+                    </button>
+                </form>
+            </section>
+
+        </div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="admin.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,73 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ThinkFirst</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <h2>ThinkFirst</h2>
+
+        <button class="new-chat" id="newChat">
+            + New Chat
+        </button>
+
+        <div class="sidebar-info">
+            <p>SUPPORT</p>
+            <p>Human Support</p>
+            <p>Learning Assistance</p>
+        </div>
+
+        <div class="sidebar-bottom">
+            <p>ThinkFirst Support System</p>
+        </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+
+        <header class="header">
+            <h3>ThinkFirst Support</h3>
+            <span class="online">● Support Available</span>
+        </header>
+
+        <section class="chat-area" id="chatArea">
+        </section>
+
+        <footer class="input-area">
+
+            <form id="chatForm">
+
+                <input
+                    type="text"
+                    id="messageInput"
+                    placeholder="Message ThinkFirst Support..."
+                    autocomplete="off"
+                >
+
+                <button type="submit">↑</button>
+
+            </form>
+
+            <p>ThinkFirst connects you with real human support.</p>
+
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+
+</body>
+</html>
