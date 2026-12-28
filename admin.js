@@ -60,6 +60,9 @@ async function loadConversations() {
     }
 
     data.forEach((conversation, index) => {
+        const entry = document.createElement("div");
+        entry.className = "conversation-entry";
+
         const button = document.createElement("button");
         button.className = "conversation-item";
 
@@ -82,8 +85,83 @@ async function loadConversations() {
             selectConversation(conversation);
         });
 
-        conversationList.appendChild(button);
+        // DELETE BUTTON
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "delete-chat-button";
+        deleteButton.textContent = "Delete";
+        deleteButton.type = "button";
+
+        deleteButton.addEventListener("click", (event) => {
+            event.stopPropagation();
+            deleteConversation(conversation);
+        });
+
+        entry.appendChild(button);
+        entry.appendChild(deleteButton);
+
+        conversationList.appendChild(entry);
     });
+}
+
+// DELETE CONVERSATION
+
+async function deleteConversation(conversation) {
+    const confirmed = confirm(
+        "Are you sure you want to permanently delete this conversation and all its messages?"
+    );
+
+    if (!confirmed) return;
+
+    // Delete messages first
+
+    const { error: messageError } = await supabaseClient
+        .from("messages")
+        .delete()
+        .eq("conversation_id", conversation.id);
+
+    if (messageError) {
+        console.error("Delete messages error:", messageError);
+        alert("Unable to delete messages: " + messageError.message);
+        return;
+    }
+
+    // Delete conversation
+
+    const { error: conversationError } = await supabaseClient
+        .from("conversations")
+        .delete()
+        .eq("id", conversation.id);
+
+    if (conversationError) {
+        console.error("Delete conversation error:", conversationError);
+        alert("Unable to delete conversation: " + conversationError.message);
+        return;
+    }
+
+    // Clear selected conversation if it was deleted
+
+    if (currentConversation?.id === conversation.id) {
+        currentConversation = null;
+
+        if (realtimeChannel) {
+            await supabaseClient.removeChannel(realtimeChannel);
+            realtimeChannel = null;
+        }
+
+        adminChat.innerHTML = `
+            <div class="admin-welcome">
+                <h2>ThinkFirst Support</h2>
+                <p>Select a conversation to begin.</p>
+            </div>
+        `;
+
+        updateAdminStatus();
+    }
+
+    await loadConversations();
+
+    alert("Conversation deleted successfully.");
 }
 
 // DISPLAY MESSAGE
@@ -311,7 +389,7 @@ async function initialiseAdmin() {
 
     await loadConversations();
 
-    const conversationChannel = supabaseClient
+    supabaseClient
         .channel("admin-conversation-list")
         .on(
             "postgres_changes",
