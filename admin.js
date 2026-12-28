@@ -13,9 +13,11 @@ const chatHeading = document.getElementById("chatHeading");
 const adminChatForm = document.getElementById("adminChatForm");
 const adminMessageInput = document.getElementById("adminMessageInput");
 const sendAdminBtn = document.getElementById("sendAdminBtn");
+const closeChatBtn = document.getElementById("closeChatBtn");
 
 let currentUser = null;
 let selectedConversation = null;
+let selectedStatus = null;
 let realtimeChannel = null;
 
 // CHECK ADMIN
@@ -42,8 +44,6 @@ async function initialiseAdmin() {
 
 // LOAD CONVERSATIONS
 async function loadConversations() {
-    conversationList.textContent = "Loading...";
-
     const { data, error } = await supabaseClient
         .from("conversations")
         .select("*")
@@ -70,7 +70,9 @@ async function loadConversations() {
         }
 
         item.textContent =
-            "Conversation " + conversation.id.slice(0, 8);
+            "Conversation " +
+            conversation.id.slice(0, 8) +
+            " (" + conversation.status + ")";
 
         item.addEventListener("click", () => {
             selectConversation(conversation);
@@ -83,15 +85,32 @@ async function loadConversations() {
 // SELECT CONVERSATION
 async function selectConversation(conversation) {
     selectedConversation = conversation.id;
+    selectedStatus = conversation.status;
 
     chatHeading.textContent =
         "Conversation " + conversation.id.slice(0, 8);
 
-    adminMessageInput.disabled = false;
-    sendAdminBtn.disabled = false;
+    updateChatControls();
 
     await loadMessages();
     await loadConversations();
+}
+
+// UPDATE CHAT CONTROLS
+function updateChatControls() {
+    const isClosed = selectedStatus === "closed";
+
+    adminMessageInput.disabled = isClosed;
+    sendAdminBtn.disabled = isClosed;
+    closeChatBtn.disabled = isClosed;
+
+    closeChatBtn.textContent =
+        isClosed ? "Chat Closed" : "Close Chat";
+
+    adminMessageInput.placeholder =
+        isClosed
+            ? "This conversation is closed."
+            : "Reply to user...";
 }
 
 // LOAD MESSAGES
@@ -148,7 +167,11 @@ adminChatForm.addEventListener("submit", async function(event) {
 
     const content = adminMessageInput.value.trim();
 
-    if (!content || !selectedConversation) return;
+    if (
+        !content ||
+        !selectedConversation ||
+        selectedStatus === "closed"
+    ) return;
 
     sendAdminBtn.disabled = true;
 
@@ -170,6 +193,39 @@ adminChatForm.addEventListener("submit", async function(event) {
 
     adminMessageInput.value = "";
     await loadMessages();
+});
+
+// CLOSE CHAT
+closeChatBtn.addEventListener("click", async function() {
+    if (!selectedConversation || selectedStatus === "closed") {
+        return;
+    }
+
+    const confirmClose = confirm(
+        "Are you sure you want to close this conversation?"
+    );
+
+    if (!confirmClose) return;
+
+    closeChatBtn.disabled = true;
+
+    const { error } = await supabaseClient
+        .from("conversations")
+        .update({ status: "closed" })
+        .eq("id", selectedConversation);
+
+    if (error) {
+        alert("Unable to close chat: " + error.message);
+        closeChatBtn.disabled = false;
+        return;
+    }
+
+    selectedStatus = "closed";
+
+    updateChatControls();
+    await loadConversations();
+
+    alert("Conversation closed successfully!");
 });
 
 // REALTIME
@@ -206,7 +262,9 @@ function listenForChanges() {
                 schema: "public",
                 table: "conversations"
             },
-            loadConversations
+            async () => {
+                await loadConversations();
+            }
         )
         .subscribe();
 }
@@ -216,7 +274,20 @@ document.getElementById("refreshBtn").addEventListener(
     "click",
     async () => {
         await loadConversations();
-        if (selectedConversation) await loadMessages();
+
+        if (selectedConversation) {
+            const { data } = await supabaseClient
+                .from("conversations")
+                .select("*")
+                .eq("id", selectedConversation)
+                .single();
+
+            if (data) {
+                selectedStatus = data.status;
+                updateChatControls();
+                await loadMessages();
+            }
+        }
     }
 );
 
