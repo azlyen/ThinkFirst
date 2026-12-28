@@ -1,4 +1,3 @@
-
 const SUPABASE_URL = "https://naevtjcrlegegjsensgt.supabase.co";
 const SUPABASE_KEY = "sb_publishable_PiPeePJpnwnZz3e_zxYbww_UrLHAx9U";
 
@@ -8,41 +7,39 @@ const supabaseClient = window.supabase.createClient(
 );
 
 const conversationList = document.getElementById("conversationList");
-const adminChatArea = document.getElementById("adminChatArea");
-const chatHeading = document.getElementById("chatHeading");
+const adminChat = document.getElementById("adminChat");
 const adminChatForm = document.getElementById("adminChatForm");
 const adminMessageInput = document.getElementById("adminMessageInput");
-const sendAdminBtn = document.getElementById("sendAdminBtn");
-const closeChatBtn = document.getElementById("closeChatBtn");
+const adminSendButton = document.getElementById("adminSendButton");
+const closeChatButton = document.getElementById("closeChatButton");
+const adminChatStatus = document.getElementById("adminChatStatus");
+const logoutButton = document.getElementById("logoutButton");
 
-let currentUser = null;
-let selectedConversation = null;
-let selectedStatus = null;
+let adminUser = null;
+let currentConversation = null;
 let realtimeChannel = null;
 
 // CHECK ADMIN
-async function initialiseAdmin() {
-    const { data: { user }, error } =
-        await supabaseClient.auth.getUser();
 
-    if (error || !user) {
+async function checkAdmin() {
+    const { data, error } = await supabaseClient.auth.getUser();
+
+    if (error || !data.user) {
         window.location.href = "login.html";
-        return;
+        return null;
     }
 
-    if (user.app_metadata?.role !== "admin") {
+    if (data.user.app_metadata?.role !== "admin") {
         alert("Access denied. Admin only.");
         window.location.href = "index.html";
-        return;
+        return null;
     }
 
-    currentUser = user;
-
-    await loadConversations();
-    listenForChanges();
+    return data.user;
 }
 
 // LOAD CONVERSATIONS
+
 async function loadConversations() {
     const { data, error } = await supabaseClient
         .from("conversations")
@@ -50,211 +47,272 @@ async function loadConversations() {
         .order("created_at", { ascending: false });
 
     if (error) {
-        conversationList.textContent = error.message;
+        console.error("Load conversations error:", error);
+        conversationList.textContent = "Unable to load conversations.";
         return;
     }
 
     conversationList.innerHTML = "";
 
-    if (!data.length) {
+    if (!data || data.length === 0) {
         conversationList.textContent = "No conversations yet.";
         return;
     }
 
-    data.forEach(conversation => {
-        const item = document.createElement("button");
-        item.className = "conversation-item";
+    data.forEach((conversation, index) => {
+        const button = document.createElement("button");
+        button.className = "conversation-item";
 
-        if (selectedConversation === conversation.id) {
-            item.classList.add("selected");
+        if (currentConversation?.id === conversation.id) {
+            button.classList.add("active");
         }
 
-        item.textContent =
-            "Conversation " +
-            conversation.id.slice(0, 8) +
-            " (" + conversation.status + ")";
+        const title = document.createElement("strong");
+        title.textContent = `Conversation ${data.length - index}`;
 
-        item.addEventListener("click", () => {
+        const status = document.createElement("small");
+        status.textContent = conversation.status === "closed"
+            ? "● Closed"
+            : "● Open";
+
+        button.appendChild(title);
+        button.appendChild(status);
+
+        button.addEventListener("click", () => {
             selectConversation(conversation);
         });
 
-        conversationList.appendChild(item);
-    });
-}
-
-// SELECT CONVERSATION
-async function selectConversation(conversation) {
-    selectedConversation = conversation.id;
-    selectedStatus = conversation.status;
-
-    chatHeading.textContent =
-        "Conversation " + conversation.id.slice(0, 8);
-
-    updateChatControls();
-
-    await loadMessages();
-    await loadConversations();
-}
-
-// UPDATE CHAT CONTROLS
-function updateChatControls() {
-    const isClosed = selectedStatus === "closed";
-
-    adminMessageInput.disabled = isClosed;
-    sendAdminBtn.disabled = isClosed;
-    closeChatBtn.disabled = isClosed;
-
-    closeChatBtn.textContent =
-        isClosed ? "Chat Closed" : "Close Chat";
-
-    adminMessageInput.placeholder =
-        isClosed
-            ? "This conversation is closed."
-            : "Reply to user...";
-}
-
-// LOAD MESSAGES
-async function loadMessages() {
-    if (!selectedConversation) return;
-
-    const { data, error } = await supabaseClient
-        .from("messages")
-        .select("*")
-        .eq("conversation_id", selectedConversation)
-        .order("created_at", { ascending: true });
-
-    if (error) {
-        adminChatArea.textContent = error.message;
-        return;
-    }
-
-    adminChatArea.innerHTML = "";
-
-    data.forEach(message => {
-        displayMessage(
-            message.content,
-            message.sender_role
-        );
+        conversationList.appendChild(button);
     });
 }
 
 // DISPLAY MESSAGE
-function displayMessage(text, sender) {
+
+function displayAdminMessage(message) {
+    const wrapper = document.createElement("div");
+
+    const isAdmin = message.sender_role === "admin";
+
+    wrapper.className = isAdmin
+        ? "admin-message admin"
+        : "admin-message user";
+
     const bubble = document.createElement("div");
+    bubble.className = "admin-bubble";
 
-    bubble.className =
-        sender === "admin"
-            ? "admin-message"
-            : "user-message";
+    const sender = document.createElement("div");
+    sender.className = "admin-sender";
+    sender.textContent = isAdmin ? "Support" : "User";
 
-    const name = document.createElement("strong");
-    name.textContent =
-        sender === "admin" ? "You (Admin)" : "User";
+    const content = document.createElement("div");
+    content.textContent = message.content;
 
-    const content = document.createElement("p");
-    content.textContent = text;
-
-    bubble.appendChild(name);
+    bubble.appendChild(sender);
     bubble.appendChild(content);
+    wrapper.appendChild(bubble);
 
-    adminChatArea.appendChild(bubble);
-    adminChatArea.scrollTop = adminChatArea.scrollHeight;
+    adminChat.appendChild(wrapper);
+}
+
+// UPDATE STATUS
+
+function updateAdminStatus() {
+    const isClosed = currentConversation?.status === "closed";
+    const noConversation = !currentConversation;
+
+    adminMessageInput.disabled = isClosed || noConversation;
+    adminSendButton.disabled = isClosed || noConversation;
+    closeChatButton.disabled = isClosed || noConversation;
+
+    adminMessageInput.placeholder = isClosed
+        ? "This conversation is closed"
+        : "Write your reply...";
+
+    adminChatStatus.textContent = isClosed
+        ? "This conversation has been closed."
+        : noConversation
+            ? "Select a conversation."
+            : "Conversation is open.";
+
+    adminChatStatus.className = isClosed ? "status-closed" : "";
+}
+
+// LOAD MESSAGES
+
+async function loadMessages() {
+    if (!currentConversation) return;
+
+    adminChat.innerHTML = "";
+
+    const { data, error } = await supabaseClient
+        .from("messages")
+        .select("*")
+        .eq("conversation_id", currentConversation.id)
+        .order("created_at", { ascending: true });
+
+    if (error) {
+        console.error("Load messages error:", error);
+        adminChat.textContent = "Unable to load messages.";
+        return;
+    }
+
+    if (!data || data.length === 0) {
+        adminChat.innerHTML = `
+            <div class="admin-welcome">
+                <h2>New Conversation</h2>
+                <p>No messages yet.</p>
+            </div>
+        `;
+    } else {
+        data.forEach(displayAdminMessage);
+    }
+
+    updateAdminStatus();
+    adminChat.scrollTop = adminChat.scrollHeight;
+}
+
+// SELECT CONVERSATION
+
+async function selectConversation(conversation) {
+    currentConversation = { ...conversation };
+
+    await loadMessages();
+    await loadConversations();
+
+    startAdminRealtime();
+}
+
+// REALTIME
+
+function startAdminRealtime() {
+    if (realtimeChannel) {
+        supabaseClient.removeChannel(realtimeChannel);
+    }
+
+    if (!currentConversation) return;
+
+    realtimeChannel = supabaseClient
+        .channel("admin-" + currentConversation.id)
+
+        .on(
+            "postgres_changes",
+            {
+                event: "INSERT",
+                schema: "public",
+                table: "messages",
+                filter: `conversation_id=eq.${currentConversation.id}`
+            },
+            (payload) => {
+                displayAdminMessage(payload.new);
+                adminChat.scrollTop = adminChat.scrollHeight;
+            }
+        )
+
+        .on(
+            "postgres_changes",
+            {
+                event: "UPDATE",
+                schema: "public",
+                table: "conversations",
+                filter: `id=eq.${currentConversation.id}`
+            },
+            async (payload) => {
+                currentConversation.status = payload.new.status;
+                updateAdminStatus();
+                await loadConversations();
+            }
+        )
+
+        .subscribe();
 }
 
 // SEND ADMIN REPLY
-adminChatForm.addEventListener("submit", async function(event) {
+
+adminChatForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+
+    if (!currentConversation) return;
+
+    if (currentConversation.status === "closed") {
+        alert("This conversation is closed.");
+        return;
+    }
 
     const content = adminMessageInput.value.trim();
 
-    if (
-        !content ||
-        !selectedConversation ||
-        selectedStatus === "closed"
-    ) return;
+    if (!content) return;
 
-    sendAdminBtn.disabled = true;
+    adminSendButton.disabled = true;
 
     const { error } = await supabaseClient
         .from("messages")
         .insert({
-            conversation_id: selectedConversation,
-            sender_id: currentUser.id,
+            conversation_id: currentConversation.id,
+            sender_id: adminUser.id,
             sender_role: "admin",
             content: content
         });
 
-    sendAdminBtn.disabled = false;
-
     if (error) {
-        alert("Unable to send message: " + error.message);
-        return;
+        console.error("Reply error:", error);
+        alert("Unable to send reply: " + error.message);
+    } else {
+        adminMessageInput.value = "";
     }
 
-    adminMessageInput.value = "";
-    await loadMessages();
+    updateAdminStatus();
 });
 
 // CLOSE CHAT
-closeChatBtn.addEventListener("click", async function() {
-    if (!selectedConversation || selectedStatus === "closed") {
-        return;
-    }
 
-    const confirmClose = confirm(
+closeChatButton.addEventListener("click", async () => {
+    if (!currentConversation) return;
+
+    if (currentConversation.status === "closed") return;
+
+    const confirmed = confirm(
         "Are you sure you want to close this conversation?"
     );
 
-    if (!confirmClose) return;
+    if (!confirmed) return;
 
-    closeChatBtn.disabled = true;
-
-    const { error } = await supabaseClient
+    const { data, error } = await supabaseClient
         .from("conversations")
         .update({ status: "closed" })
-        .eq("id", selectedConversation);
+        .eq("id", currentConversation.id)
+        .select()
+        .single();
 
     if (error) {
-        alert("Unable to close chat: " + error.message);
-        closeChatBtn.disabled = false;
+        console.error("Close chat error:", error);
+        alert("Unable to close conversation: " + error.message);
         return;
     }
 
-    selectedStatus = "closed";
+    currentConversation = data;
 
-    updateChatControls();
+    updateAdminStatus();
     await loadConversations();
-
-    alert("Conversation closed successfully!");
 });
 
-// REALTIME
-function listenForChanges() {
-    realtimeChannel = supabaseClient
-        .channel("admin-live-chat")
-        .on(
-            "postgres_changes",
-            {
-                event: "*",
-                schema: "public",
-                table: "messages"
-            },
-            async (payload) => {
-                if (
-                    selectedConversation &&
-                    (
-                        payload.new?.conversation_id === selectedConversation ||
-                        payload.old?.conversation_id === selectedConversation
-                    )
-                ) {
-                    await loadMessages();
-                }
+// LOGOUT
 
-                if (payload.eventType === "INSERT") {
-                    await loadConversations();
-                }
-            }
-        )
+logoutButton.addEventListener("click", async () => {
+    await supabaseClient.auth.signOut();
+    window.location.href = "login.html";
+});
+
+// INITIALISE
+
+async function initialiseAdmin() {
+    adminUser = await checkAdmin();
+
+    if (!adminUser) return;
+
+    await loadConversations();
+
+    const conversationChannel = supabaseClient
+        .channel("admin-conversation-list")
         .on(
             "postgres_changes",
             {
@@ -262,42 +320,13 @@ function listenForChanges() {
                 schema: "public",
                 table: "conversations"
             },
-            async () => {
-                await loadConversations();
+            () => {
+                loadConversations();
             }
         )
         .subscribe();
+
+    updateAdminStatus();
 }
-
-// REFRESH
-document.getElementById("refreshBtn").addEventListener(
-    "click",
-    async () => {
-        await loadConversations();
-
-        if (selectedConversation) {
-            const { data } = await supabaseClient
-                .from("conversations")
-                .select("*")
-                .eq("id", selectedConversation)
-                .single();
-
-            if (data) {
-                selectedStatus = data.status;
-                updateChatControls();
-                await loadMessages();
-            }
-        }
-    }
-);
-
-// LOG OUT
-document.getElementById("logoutBtn").addEventListener(
-    "click",
-    async () => {
-        await supabaseClient.auth.signOut();
-        window.location.href = "login.html";
-    }
-);
 
 initialiseAdmin();
