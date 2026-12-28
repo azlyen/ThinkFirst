@@ -5,8 +5,8 @@
 
 const SUPABASE_URL = "https://naevtjcrlegegjsensgt.supabase.co";
 
-// Masukkan Publishable Key yang sama seperti kod lama awak.
-const SUPABASE_KEY = "sb_publishable_PiPeePJpnwnZz3e_zxYbww_UrLHAx9U";
+// Gunakan Publishable Key projek Supabase awak.
+const SUPABASE_KEY = "MASUKKAN_PUBLISHABLE_KEY_AWAK";
 
 const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
@@ -21,6 +21,8 @@ const chatForm = document.getElementById("chatForm");
 const messageInput = document.getElementById("messageInput");
 const chatArea = document.getElementById("chatArea");
 const newChat = document.getElementById("newChat");
+
+const sendButton = chatForm.querySelector('button[type="submit"]');
 
 // ======================================
 // CURRENT USER AND CONVERSATION
@@ -91,12 +93,59 @@ function addMessage(text, sender) {
 }
 
 // ======================================
+// UPDATE CHAT STATUS UI
+// ======================================
+
+function updateChatStatusUI() {
+
+    const isClosed =
+        currentConversation?.status === "closed";
+
+    messageInput.disabled = isClosed;
+
+    if (sendButton) {
+        sendButton.disabled = isClosed;
+    }
+
+    messageInput.placeholder = isClosed
+        ? "This conversation is closed."
+        : "Type your message...";
+
+    const existingNotice =
+        document.getElementById("closedNotice");
+
+    if (existingNotice) {
+        existingNotice.remove();
+    }
+
+    if (isClosed) {
+
+        const notice = document.createElement("div");
+
+        notice.id = "closedNotice";
+
+        notice.textContent =
+            "This conversation has been closed by ThinkFirst Support.";
+
+        notice.style.background = "#fff3cd";
+        notice.style.color = "#856404";
+        notice.style.padding = "12px";
+        notice.style.margin = "12px";
+        notice.style.borderRadius = "8px";
+        notice.style.textAlign = "center";
+
+        chatArea.appendChild(notice);
+
+        chatArea.scrollTop = chatArea.scrollHeight;
+    }
+}
+
+// ======================================
 // CREATE OR GET CONVERSATION
 // ======================================
 
 async function createOrGetConversation() {
 
-    // Cari perbualan yang masih terbuka
     const { data: existingConversation, error: searchError } =
         await supabaseClient
             .from("conversations")
@@ -118,7 +167,6 @@ async function createOrGetConversation() {
         return;
     }
 
-    // Jika tiada perbualan, cipta yang baharu
     const { data, error } = await supabaseClient
         .from("conversations")
         .insert({
@@ -161,15 +209,16 @@ async function loadMessages() {
 
     if (!data || data.length === 0) {
         showWelcome();
-        return;
+    } else {
+        data.forEach(message => {
+            addMessage(
+                message.content,
+                message.sender_role === "admin" ? "support" : "user"
+            );
+        });
     }
 
-    data.forEach(message => {
-        addMessage(
-            message.content,
-            message.sender_role === "admin" ? "support" : "user"
-        );
-    });
+    updateChatStatusUI();
 }
 
 // ======================================
@@ -184,6 +233,29 @@ async function sendMessage(text) {
     }
 
     if (sendingMessage) return;
+
+    // Semak status terkini daripada Supabase
+    const { data: conversation, error: statusError } =
+        await supabaseClient
+            .from("conversations")
+            .select("status")
+            .eq("id", currentConversation.id)
+            .single();
+
+    if (statusError) {
+        console.error("Status check error:", statusError);
+        alert("Unable to check chat status: " + statusError.message);
+        return;
+    }
+
+    currentConversation.status = conversation.status;
+
+    updateChatStatusUI();
+
+    if (conversation.status === "closed") {
+        alert("This conversation has been closed.");
+        return;
+    }
 
     sendingMessage = true;
 
@@ -210,7 +282,7 @@ async function sendMessage(text) {
 }
 
 // ======================================
-// REALTIME: RECEIVE ADMIN REPLIES
+// REALTIME: RECEIVE MESSAGES AND STATUS
 // ======================================
 
 function listenForReplies() {
@@ -223,6 +295,8 @@ function listenForReplies() {
 
     realtimeChannel = supabaseClient
         .channel("guest-chat-" + currentConversation.id)
+
+        // Terima mesej baharu
         .on(
             "postgres_changes",
             {
@@ -231,11 +305,34 @@ function listenForReplies() {
                 table: "messages",
                 filter: "conversation_id=eq." + currentConversation.id
             },
-            async (payload) => {
-                console.log("New chat message:", payload.new);
+            async () => {
                 await loadMessages();
             }
         )
+
+        // Pantau perubahan status perbualan
+        .on(
+            "postgres_changes",
+            {
+                event: "UPDATE",
+                schema: "public",
+                table: "conversations",
+                filter: "id=eq." + currentConversation.id
+            },
+            (payload) => {
+
+                currentConversation.status =
+                    payload.new.status;
+
+                updateChatStatusUI();
+
+                console.log(
+                    "Conversation status:",
+                    payload.new.status
+                );
+            }
+        )
+
         .subscribe((status) => {
             console.log("Guest chat realtime:", status);
         });
@@ -268,6 +365,8 @@ async function initialiseChat() {
     if (!currentConversation) return;
 
     await loadMessages();
+
+    updateChatStatusUI();
 
     listenForReplies();
 
@@ -305,6 +404,15 @@ newChat.addEventListener("click", async function() {
 
     currentConversation = null;
 
+    messageInput.value = "";
+    messageInput.disabled = false;
+
+    if (sendButton) {
+        sendButton.disabled = false;
+    }
+
+    messageInput.placeholder = "Type your message...";
+
     const { data, error } = await supabaseClient
         .from("conversations")
         .insert({
@@ -322,7 +430,8 @@ newChat.addEventListener("click", async function() {
     currentConversation = data;
 
     showWelcome();
-    messageInput.value = "";
+
+    updateChatStatusUI();
 
     listenForReplies();
 
