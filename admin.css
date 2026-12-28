@@ -208,3 +208,31 @@ body {
         gap: 10px;
     }
 }
+
+.chat-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+#closeChatBtn {
+    background: #dc3545;
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+#closeChatBtn:hover {
+    background: #b02a37;
+}
+
+#closeChatBtn:disabled {
+    background: #9ca3af;
+    cursor: not-allowed;
+}
+
