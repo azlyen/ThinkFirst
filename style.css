@@ -424,3 +424,21 @@ body {
 .hidden {
     display: none !important;
 }
+.privacy-notice {
+    text-align: center;
+    padding: 12px 15px;
+    color: #888;
+    font-size: 11px;
+    background: #fafaff;
+}
+
+.privacy-notice strong {
+    color: #7654b8;
+    display: block;
+    margin-bottom: 5px;
+}
+
+.privacy-notice p {
+    font-size: 11px;
+    line-height: 1.5;
+}
