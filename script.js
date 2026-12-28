@@ -1,11 +1,4 @@
-
-// ======================================
-// THINKFIRST - SUPABASE CONNECTION
-// ======================================
-
 const SUPABASE_URL = "https://naevtjcrlegegjsensgt.supabase.co";
-
-// Masukkan Publishable Key sebenar awak.
 const SUPABASE_KEY = "sb_publishable_PiPeePJpnwnZz3e_zxYbww_UrLHAx9U";
 
 const supabaseClient = window.supabase.createClient(
@@ -13,307 +6,105 @@ const supabaseClient = window.supabase.createClient(
     SUPABASE_KEY
 );
 
-// ======================================
-// HTML ELEMENTS
-// ======================================
-
+const chatArea = document.getElementById("chatArea");
 const chatForm = document.getElementById("chatForm");
 const messageInput = document.getElementById("messageInput");
-const chatArea = document.getElementById("chatArea");
-const newChat = document.getElementById("newChat");
+const sendButton = document.getElementById("sendButton");
+const newChatButton = document.getElementById("newChat");
 const chatHistory = document.getElementById("chatHistory");
-
-const sendButton = chatForm.querySelector('button[type="submit"]');
-
-// ======================================
-// CURRENT USER AND CONVERSATION
-// ======================================
 
 let currentUser = null;
 let currentConversation = null;
 let realtimeChannel = null;
-let sendingMessage = false;
 
-// ======================================
-// WELCOME MESSAGE
-// ======================================
+// GET CURRENT USER
 
-function showWelcome() {
+async function getCurrentUser() {
+    const { data, error } = await supabaseClient.auth.getUser();
 
-    chatArea.innerHTML = `
-        <div class="welcome">
+    if (error || !data.user) {
+        window.location.href = "login.html";
+        return null;
+    }
 
-            <h1>Welcome to ThinkFirst!</h1>
-
-            <p>
-                We're here to support your learning journey
-                and help you with your educational needs.
-                Feel free to ask questions and share your thoughts.
-            </p>
-
-            <div class="privacy-notice">
-
-                <h3>🔒 Your Privacy Matters</h3>
-
-                <p>
-                    Please protect your privacy when chatting
-                    with us. Since you are communicating with
-                    a real person, avoid sharing sensitive
-                    personal information such as passwords,
-                    identification numbers or private details.
-                </p>
-
-            </div>
-
-        </div>
-    `;
+    return data.user;
 }
 
-// ======================================
-// DISPLAY MESSAGE
-// ======================================
-
-function addMessage(text, sender) {
-
-    const message = document.createElement("div");
-    message.className = "message " + sender;
-
-    const bubble = document.createElement("div");
-    bubble.className = "bubble";
-
-    const senderName = document.createElement("div");
-    senderName.className = "sender";
-
-    senderName.textContent =
-        sender === "user" ? "You" : "ThinkFirst Support";
-
-    const content = document.createElement("div");
-    content.textContent = text;
-
-    bubble.appendChild(senderName);
-    bubble.appendChild(content);
-
-    message.appendChild(bubble);
-    chatArea.appendChild(message);
-
-    chatArea.scrollTop = chatArea.scrollHeight;
-}
-
-// ======================================
 // UPDATE CHAT STATUS
-// ======================================
 
 function updateChatStatusUI() {
+    const isClosed = currentConversation?.status === "closed";
+    const noConversation = !currentConversation;
 
-    const isClosed =
-        currentConversation?.status === "closed";
-
-    messageInput.disabled = isClosed || !currentConversation;
-
-    sendButton.disabled = isClosed || !currentConversation;
+    messageInput.disabled = isClosed || noConversation;
+    sendButton.disabled = isClosed || noConversation;
 
     messageInput.placeholder = isClosed
-        ? "This conversation is closed."
-        : "Message ThinkFirst Support...";
+        ? "This conversation is closed"
+        : noConversation
+            ? "Start a new chat to send a message"
+            : "Type your message...";
 
-    const existingNotice =
-        document.getElementById("closedNotice");
+    const existingNotice = document.getElementById("closedNotice");
 
     if (existingNotice) {
         existingNotice.remove();
     }
 
     if (isClosed) {
-
         const notice = document.createElement("div");
-
         notice.id = "closedNotice";
-
-        notice.innerHTML = `
-            <strong>Conversation Closed</strong>
-            <p>
-                This conversation has been closed by our
-                support team. Start a new chat if you need
-                further assistance.
-            </p>
-        `;
-
+        notice.className = "closed-notice";
+        notice.textContent = "This conversation has been closed by support.";
         chatArea.appendChild(notice);
-
-        chatArea.scrollTop = chatArea.scrollHeight;
     }
 }
 
-// ======================================
-// LOAD CHAT HISTORY
-// ======================================
+// WELCOME MESSAGE
 
-async function loadChatHistory() {
-
-    if (!currentUser) return;
-
-    const { data, error } = await supabaseClient
-        .from("conversations")
-        .select("id, status, created_at")
-        .eq("user_id", currentUser.id)
-        .order("created_at", { ascending: false });
-
-    if (error) {
-
-        console.error("Chat history error:", error);
-
-        chatHistory.innerHTML = `
-            <p class="history-loading">
-                Unable to load chat history.
-            </p>
-        `;
-
-        return;
-    }
-
-    chatHistory.innerHTML = "";
-
-    if (!data || data.length === 0) {
-
-        chatHistory.innerHTML = `
-            <p class="history-loading">
-                No conversations yet.
-            </p>
-        `;
-
-        return;
-    }
-
-    data.forEach((conversation, index) => {
-
-        const item = document.createElement("button");
-
-        item.className = "history-item";
-
-        if (
-            currentConversation &&
-            currentConversation.id === conversation.id
-        ) {
-            item.classList.add("active");
-        }
-
-        const title = document.createElement("span");
-
-        title.className = "history-name";
-
-        title.textContent =
-            "Conversation " + (data.length - index);
-
-        const status = document.createElement("span");
-
-        status.className =
-            "history-status " + conversation.status;
-
-        status.textContent =
-            conversation.status === "closed"
-                ? "Closed"
-                : "Open";
-
-        item.appendChild(title);
-        item.appendChild(status);
-
-        item.addEventListener("click", function() {
-            selectConversation(conversation);
-        });
-
-        chatHistory.appendChild(item);
-    });
+function showWelcome() {
+    chatArea.innerHTML = `
+        <div class="welcome">
+            <h2>Welcome to ThinkFirst!</h2>
+            <p>How can we help you today?</p>
+        </div>
+    `;
 }
 
-// ======================================
-// SELECT OLD CONVERSATION
-// ======================================
+// DISPLAY MESSAGE
 
-async function selectConversation(conversation) {
+function displayMessage(message) {
+    const messageDiv = document.createElement("div");
 
-    if (realtimeChannel) {
+    const isUser = message.sender_role === "user";
 
-        await supabaseClient.removeChannel(realtimeChannel);
+    messageDiv.className = isUser
+        ? "message user"
+        : "message admin";
 
-        realtimeChannel = null;
-    }
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
 
-    currentConversation = conversation;
+    const sender = document.createElement("div");
+    sender.className = "sender";
+    sender.textContent = isUser ? "You" : "Support";
 
-    updateChatStatusUI();
+    const content = document.createElement("div");
+    content.textContent = message.content;
 
-    await loadMessages();
+    bubble.appendChild(sender);
+    bubble.appendChild(content);
+    messageDiv.appendChild(bubble);
 
-    await loadChatHistory();
-
-    listenForReplies();
-
-    console.log(
-        "Selected conversation:",
-        conversation.id
-    );
+    chatArea.appendChild(messageDiv);
 }
 
-// ======================================
-// CREATE OR GET OPEN CONVERSATION
-// ======================================
-
-async function createOrGetConversation() {
-
-    const { data: existingConversation, error: searchError } =
-        await supabaseClient
-            .from("conversations")
-            .select("*")
-            .eq("user_id", currentUser.id)
-            .eq("status", "open")
-            .order("created_at", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-    if (searchError) {
-
-        console.error(searchError);
-
-        alert("Unable to load conversation: " + searchError.message);
-
-        return;
-    }
-
-    if (existingConversation) {
-
-        currentConversation = existingConversation;
-
-        return;
-    }
-
-    const { data, error } = await supabaseClient
-        .from("conversations")
-        .insert({
-            user_id: currentUser.id,
-            status: "open"
-        })
-        .select()
-        .single();
-
-    if (error) {
-
-        console.error(error);
-
-        alert("Unable to start chat: " + error.message);
-
-        return;
-    }
-
-    currentConversation = data;
-}
-
-// ======================================
-// LOAD CHAT MESSAGES
-// ======================================
+// LOAD MESSAGES
 
 async function loadMessages() {
-
     if (!currentConversation) return;
+
+    chatArea.innerHTML = "";
 
     const { data, error } = await supabaseClient
         .from("messages")
@@ -322,253 +113,131 @@ async function loadMessages() {
         .order("created_at", { ascending: true });
 
     if (error) {
-
         console.error("Load messages error:", error);
-
-        alert("Unable to load messages: " + error.message);
-
+        chatArea.textContent = "Unable to load messages.";
         return;
     }
-
-    chatArea.innerHTML = "";
 
     if (!data || data.length === 0) {
-
         showWelcome();
-
     } else {
-
-        data.forEach(message => {
-
-            addMessage(
-                message.content,
-                message.sender_role === "admin"
-                    ? "support"
-                    : "user"
-            );
-
-        });
-
+        data.forEach(displayMessage);
     }
 
     updateChatStatusUI();
+    chatArea.scrollTop = chatArea.scrollHeight;
 }
 
-// ======================================
-// SEND MESSAGE
-// ======================================
+// LOAD CHAT HISTORY
 
-async function sendMessage(text) {
+async function loadChatHistory() {
+    chatHistory.innerHTML = "";
 
-    if (!currentConversation || !currentUser) return;
-
-    if (sendingMessage) return;
-
-    // Check status from Supabase
-    const { data: conversation, error: statusError } =
-        await supabaseClient
-            .from("conversations")
-            .select("status")
-            .eq("id", currentConversation.id)
-            .single();
-
-    if (statusError) {
-
-        console.error(statusError);
-
-        alert("Unable to check chat status.");
-
-        return;
-    }
-
-    currentConversation.status = conversation.status;
-
-    updateChatStatusUI();
-
-    if (conversation.status === "closed") {
-
-        alert("This conversation has been closed.");
-
-        return;
-    }
-
-    sendingMessage = true;
-
-    const { error } = await supabaseClient
-        .from("messages")
-        .insert({
-            conversation_id: currentConversation.id,
-            sender_id: currentUser.id,
-            sender_role: "user",
-            content: text
-        });
-
-    sendingMessage = false;
+    const { data, error } = await supabaseClient
+        .from("conversations")
+        .select("id, status, created_at")
+        .eq("user_id", currentUser.id)
+        .order("created_at", { ascending: false });
 
     if (error) {
-
-        console.error(error);
-
-        alert("Message could not be sent: " + error.message);
-
+        console.error("Chat history error:", error);
+        chatHistory.textContent = "Unable to load history.";
         return;
     }
 
-    messageInput.value = "";
+    if (!data || data.length === 0) {
+        chatHistory.innerHTML =
+            '<p class="history-loading">No chat history yet.</p>';
+        return;
+    }
 
-    await loadMessages();
+    data.forEach((conversation, index) => {
+        const button = document.createElement("button");
+        button.className = "history-item";
+
+        if (currentConversation?.id === conversation.id) {
+            button.classList.add("active");
+        }
+
+        const title = document.createElement("span");
+        title.textContent = `Conversation ${data.length - index}`;
+
+        const status = document.createElement("span");
+        status.className = `history-status ${conversation.status}`;
+        status.textContent = conversation.status === "closed"
+            ? "Closed"
+            : "Open";
+
+        button.appendChild(title);
+        button.appendChild(status);
+
+        button.addEventListener("click", () => {
+            selectConversation(conversation);
+        });
+
+        chatHistory.appendChild(button);
+    });
 }
 
-// ======================================
 // REALTIME LISTENER
-// ======================================
 
-function listenForReplies() {
+function startRealtime() {
+    if (realtimeChannel) {
+        supabaseClient.removeChannel(realtimeChannel);
+    }
 
     if (!currentConversation) return;
 
-    if (realtimeChannel) {
-
-        supabaseClient.removeChannel(realtimeChannel);
-
-    }
-
-    const conversationId = currentConversation.id;
-
     realtimeChannel = supabaseClient
-        .channel("guest-chat-" + conversationId)
+        .channel("conversation-" + currentConversation.id)
 
-        // Receive new messages
         .on(
             "postgres_changes",
             {
                 event: "INSERT",
                 schema: "public",
                 table: "messages",
-                filter: "conversation_id=eq." + conversationId
+                filter: `conversation_id=eq.${currentConversation.id}`
             },
-            async () => {
-
-                if (
-                    currentConversation?.id === conversationId
-                ) {
-                    await loadMessages();
-                }
-
+            (payload) => {
+                displayMessage(payload.new);
+                updateChatStatusUI();
+                chatArea.scrollTop = chatArea.scrollHeight;
             }
         )
 
-        // Detect admin closing conversation
         .on(
             "postgres_changes",
             {
                 event: "UPDATE",
                 schema: "public",
                 table: "conversations",
-                filter: "id=eq." + conversationId
+                filter: `id=eq.${currentConversation.id}`
             },
             async (payload) => {
-
-                if (
-                    currentConversation?.id !== conversationId
-                ) return;
-
-                currentConversation.status =
-                    payload.new.status;
-
+                currentConversation.status = payload.new.status;
                 updateChatStatusUI();
-
                 await loadChatHistory();
-
-                console.log(
-                    "Conversation status:",
-                    payload.new.status
-                );
-
             }
         )
 
-        .subscribe((status) => {
-
-            console.log("Realtime status:", status);
-
-        });
+        .subscribe();
 }
 
-// ======================================
-// INITIALISE CHAT
-// ======================================
+// SELECT OLD CONVERSATION
 
-async function initialiseChat() {
-
-    console.log("Connecting to ThinkFirst...");
-
-    const { data: { user }, error } =
-        await supabaseClient.auth.getUser();
-
-    if (error || !user) {
-
-        window.location.href = "login.html";
-
-        return;
-    }
-
-    currentUser = user;
-
-    console.log(
-        user.is_anonymous
-            ? "Guest User"
-            : "Registered User"
-    );
-
-    await createOrGetConversation();
-
-    if (!currentConversation) return;
+async function selectConversation(conversation) {
+    currentConversation = { ...conversation };
 
     await loadMessages();
-
     await loadChatHistory();
 
-    listenForReplies();
-
-    console.log("ThinkFirst chat ready!");
+    startRealtime();
 }
 
-// ======================================
-// SEND BUTTON
-// ======================================
+// CREATE NEW CONVERSATION
 
-chatForm.addEventListener("submit", async function(event) {
-
-    event.preventDefault();
-
-    const text = messageInput.value.trim();
-
-    if (!text) return;
-
-    await sendMessage(text);
-
-});
-
-// ======================================
-// NEW CHAT BUTTON
-// ======================================
-
-newChat.addEventListener("click", async function() {
-
-    if (!currentUser) return;
-
-    if (realtimeChannel) {
-
-        await supabaseClient.removeChannel(realtimeChannel);
-
-        realtimeChannel = null;
-    }
-
-    currentConversation = null;
-
-    updateChatStatusUI();
-
+async function createNewConversation() {
     const { data, error } = await supabaseClient
         .from("conversations")
         .insert({
@@ -579,30 +248,94 @@ newChat.addEventListener("click", async function() {
         .single();
 
     if (error) {
-
-        alert("Unable to start new chat: " + error.message);
-
+        console.error("Create conversation error:", error);
+        alert("Unable to start chat: " + error.message);
         return;
     }
 
     currentConversation = data;
 
-    messageInput.value = "";
+    await loadMessages();
+    await loadChatHistory();
 
-    showWelcome();
+    startRealtime();
+}
 
-    updateChatStatusUI();
+// SEND MESSAGE
+
+chatForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const content = messageInput.value.trim();
+
+    if (!content || !currentConversation) return;
+
+    if (currentConversation.status === "closed") {
+        alert("This conversation is closed. Please start a new chat.");
+        updateChatStatusUI();
+        return;
+    }
+
+    sendButton.disabled = true;
+
+    const { error } = await supabaseClient
+        .from("messages")
+        .insert({
+            conversation_id: currentConversation.id,
+            sender_id: currentUser.id,
+            sender_role: "user",
+            content: content
+        });
+
+    if (error) {
+        console.error("Send message error:", error);
+        alert("Unable to send message: " + error.message);
+    } else {
+        messageInput.value = "";
+    }
+
+    sendButton.disabled = currentConversation.status === "closed";
+});
+
+// NEW CHAT BUTTON
+
+newChatButton.addEventListener("click", async () => {
+    await createNewConversation();
+});
+
+// INITIALISE WEBSITE
+
+async function initialiseChat() {
+    currentUser = await getCurrentUser();
+
+    if (!currentUser) return;
+
+    const { data, error } = await supabaseClient
+        .from("conversations")
+        .select("*")
+        .eq("user_id", currentUser.id)
+        .eq("status", "open")
+        .order("created_at", { ascending: false })
+        .limit(1);
+
+    if (error) {
+        console.error("Initial conversation error:", error);
+        alert("Unable to load conversation: " + error.message);
+        return;
+    }
 
     await loadChatHistory();
 
-    listenForReplies();
-
-    console.log("New conversation started:", data.id);
-
-});
-
-// ======================================
-// START THINKFIRST
-// ======================================
+    if (data && data.length > 0) {
+        currentConversation = data[0];
+        await loadMessages();
+        await loadChatHistory();
+        startRealtime();
+    } else {
+        currentConversation = null;
+        showWelcome();
+        updateChatStatusUI();
+    }
+}
 
 initialiseChat();
